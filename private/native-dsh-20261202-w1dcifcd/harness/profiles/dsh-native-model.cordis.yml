@@ -1,0 +1,17 @@
+- id: llm-deepseek
+  disabled: true
+- id: agent-default-model
+  config:
+    provider: sweet-gateway
+    model: !!js process.env.SWEET_MODEL_NAME
+- id: llm-pi-ai
+  config:
+    providers:
+      sweet-gateway:
+        api: openai-completions
+        baseURL: !!js process.env.SWEET_MODEL_BASE_URL
+        apiKeyEnv: SWEET_MODEL_API_KEY
+        retryPolicy:
+          mode: normal
+          maxRetries: 1
+        models: !!js JSON.parse(process.env.SWEET_MODEL_CATALOG || 'null') || [{id:process.env.SWEET_MODEL_NAME,input:['text','image'],contextWindow:Number(process.env.SWEET_MODEL_CONTEXT_WINDOW),maxTokens:Number(process.env.SWEET_MODEL_MAX_TOKENS)}]

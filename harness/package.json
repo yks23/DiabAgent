@@ -1,0 +1,35 @@
+{
+  "name": "sweet-agent-deepseek-harness",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build:mobile": "node scripts/build-mobile-assets.mjs",
+    "build:goal": "node scripts/build-goal-service.mjs",
+    "start:goal": "node src/goal-service.mjs",
+    "test": "npm run build:goal && node --test tests/*.test.mjs",
+    "probe": "node scripts/probe.mjs",
+    "probe:context": "node scripts/probe-context-recovery.mjs",
+    "setup:skill": "npm --prefix skill-source/skills/blood-glucose-management/runtime ci && npm --prefix skill-source/skills/blood-glucose-management/runtime run build",
+    "start": "node src/server.mjs"
+  },
+  "dependencies": {
+    "@deepseek-ai/dsh": "0.1.7-rc.2",
+    "@deepseek-ai/dsh-llm-pi-ai": "0.1.7-rc.2",
+    "@deepseek-ai/dsh-sdk-client": "0.1.7-rc.2",
+    "@jitl/quickjs-wasmfile-release-sync": "0.32.0",
+    "marked": "18.4.0",
+    "quickjs-emscripten-core": "0.32.0",
+    "ws": "8.21.3",
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "@deepseek-ai/dsh-experimental-webworker-packer": "0.1.7-rc.2",
+    "@deepseek-ai/dsh-experimental-webworker-runtime": "0.1.7-rc.2",
+    "@mixmark-io/domino": "2.2.0",
+    "esbuild": "0.25.10"
+  }
+}

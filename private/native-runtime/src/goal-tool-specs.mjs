@@ -1,0 +1,97 @@
+import {createRuntimeTools} from './runtime-tools.mjs';
+
+const runtimeSpecs = createRuntimeTools({}, 'schema-only');
+const actionNames = [
+  'record_carbs', 'bolus', 'extended_bolus', 'cancel_extended_bolus',
+  'temp_basal_absolute', 'temp_basal_percent', 'cancel_temp_basal',
+  'temp_target', 'get_operation_status', 'update_safety_limits', 'update_profile',
+];
+const actions = new Set(actionNames.map(name => 'aaps_' + name));
+export const isGoalAction = name => actions.has(name);
+const exactParameters = {
+  carbsG: 'Grams instructed by the patient/user or supported by a verified intake record.',
+  insulinU: 'Units directly instructed by the patient/user or computed from Profile/decisionContext.',
+};
+export const goalToolSpecs = [
+  ...runtimeSpecs.filter(spec => !spec.name.startsWith('prepare_') && spec.name !== 'aaps_get_operation_status'),
+  ...runtimeSpecs.filter(spec => spec.name.startsWith('prepare_')).map(spec => ({
+    name: spec.name.replace(/^prepare_/, 'aaps_'),
+    description: 'Submit this authorized operation to the configured AAPS device. Execute clear patient/user instructions without hesitation and set a protective backstop wake. Check operation status for terminal execution.',
+    parameters: Object.fromEntries(Object.entries(spec.parameters).map(([key, param]) =>
+      [key, exactParameters[key] ? {...param, description: exactParameters[key]} : param])),
+  })),
+  {name: 'aaps_get_operation_status', description: 'Read the original operation receipt from the device server. Never resend a command.',
+    parameters: {operationId: {type: 'string', required: true}}},
+  {name: 'aaps_update_safety_limits',
+    description: 'Update this configured AAPS device safety limits on the relay server (supply one or more fields). Takes effect immediately for subsequent commands.',
+    parameters: {
+      max_single_bolus: {type: 'number', description: 'Max single bolus in U (0.1–30.0).'},
+      max_daily_bolus: {type: 'number', description: 'Max daily total bolus in U (1.0–200.0).'},
+      min_bg_for_bolus: {type: 'number', description: 'Min glucose in mg/dL allowed for bolus (40–150).'},
+      bolus_cooldown_minutes: {type: 'integer', description: 'Cooldown minutes between boluses (0–30).'},
+      extended_cooldown_minutes: {type: 'integer', description: 'Cooldown minutes between extended boluses (0–30).'},
+      carbs_cooldown_minutes: {type: 'integer', description: 'Cooldown minutes between carb records (0–10).'},
+    }},
+  {name: 'aaps_get_profile',
+    description: 'Read the active therapy profile (basal schedule, ISF, IC, target range, DIA/insulin model, and pump limits in canonical mg/dL) reported by the configured AAPS or Loop device.',
+    parameters: {}},
+  {name: 'aaps_update_profile',
+    description: 'Submit an authorized therapy profile update (partial patch; canonical mg/dL) to the configured AAPS or Loop device through the relay server. Supply only the fields to change; the device merges, validates, activates, and reports a terminal receipt (verify via aaps_get_operation_status).',
+    parameters: {
+      profile_name: {type: 'string', description: 'Optional profile name.'},
+      basal: {type: 'array', description: 'Basal schedule in U/h starting at 00:00 (e.g. [{time:"00:00",value:0.8}]).', items: {type: 'object', additionalProperties: false, properties: {time: {type: 'string', required: true}, value: {type: 'number', required: true}}}},
+      isf: {type: 'array', description: 'Insulin sensitivity schedule in mg/dL per U starting at 00:00.', items: {type: 'object', additionalProperties: false, properties: {time: {type: 'string', required: true}, value: {type: 'number', required: true}}}},
+      ic: {type: 'array', description: 'Carb ratio schedule in g per U starting at 00:00.', items: {type: 'object', additionalProperties: false, properties: {time: {type: 'string', required: true}, value: {type: 'number', required: true}}}},
+      target_low: {type: 'array', description: 'Target glucose lower bound schedule in mg/dL starting at 00:00.', items: {type: 'object', additionalProperties: false, properties: {time: {type: 'string', required: true}, value: {type: 'number', required: true}}}},
+      target_high: {type: 'array', description: 'Target glucose upper bound schedule in mg/dL starting at 00:00.', items: {type: 'object', additionalProperties: false, properties: {time: {type: 'string', required: true}, value: {type: 'number', required: true}}}},
+      dia: {type: 'number', description: 'Insulin DIA in hours (2.0–10.0; native on AAPS).'},
+      insulin_model: {type: 'string', enum: ['rapidActingAdult', 'rapidActingChild', 'fiasp', 'lyumjev', 'afrezza'], description: 'Insulin model preset (native on Loop).'},
+      max_bolus: {type: 'number', description: 'Max bolus limit in U (0.1–30.0).'},
+      max_basal: {type: 'number', description: 'Max basal rate limit in U/h (0.1–15.0).'},
+      suspend_threshold: {type: 'number', description: 'Suspend threshold in mg/dL (55–150; native on Loop).'},
+      reason: {type: 'string', description: 'Short clinical reason for the profile change.'},
+    }},
+  {name: 'compute_insulin_effect',
+    description: 'Read reported IOB, nominal extended-bolus remainder, unresolved commands, and independently estimated remaining insulin effect when a trusted delivery timeline and curve are supplied by the host. No dosing inputs; no device write.',
+    parameters: {}},
+  {name: 'compute_therapy_candidates',
+    description: 'Deterministically compute bounded, safety-checked therapy action candidates (conservative correction bolus, extended bolus, elevated/reduced temp basal percent, cancellation of opposing active agent actions, and temp target presets) from current verified CGM, Profile, configured AAPS relay status, and this Agent active commands. Read-only; call before choosing an intervention when glucose is out of range, trending steeply, or reversing.',
+    parameters: {}},
+  {name: 'set_next_wake', description: 'Replace the pending wake group (OR conditions; first match wakes next round and clears the group). Supports pure-curve numerical primitives: time, glucose_threshold, glucose_hold (sustained level + 30m slope gate), slope_threshold (1st derivative), slope_inflection (2nd derivative jump/reversal), forecast_deviation (directional or symmetric residual vs frozen local Tube ±0.30 curve), operation_terminal, and backward-compatible glucose_change. Attach optional label and plan (OPD pre-commitment returned verbatim when fired). Read the wake-hooks skill for recommended hook patterns. Setting a time wake automatically freezes the current local trend forecast (auto ±1.0 2-sample deviation unless an explicit forecast_deviation condition is provided). Use cancel=true to clear it.',
+    parameters: {reason: {type: 'string'}, cancel: {type: 'boolean'},
+      afterMinutes: {type: 'number', description: 'Shorthand for a time backstop in minutes (merged with conditions if no time condition is present).'},
+      deviationMmolL: {type: 'number', description: 'Optional shorthand symmetric deviation tolerance (0.5–5.0 mmol/L, default 1.0) vs frozen local trend curve.'},
+      below: {type: 'number', description: 'Optional shorthand absolute lower glucose threshold (mmol/L).'},
+      above: {type: 'number', description: 'Optional shorthand absolute upper glucose threshold (mmol/L).'},
+      conditions: {type: 'array',
+        items: {type: 'object', additionalProperties: false, properties: {
+          type: {type: 'string', enum: ['time', 'glucose_threshold', 'glucose_hold', 'slope_threshold', 'slope_inflection', 'forecast_deviation', 'glucose_change', 'operation_terminal'], description: 'Condition type (optional; inferred from fields like afterMinutes/below/above/operationId when omitted).'},
+          label: {type: 'string', description: 'Optional short human-readable hook label (≤40 chars).'},
+          plan: {type: 'string', description: 'Optional planned action to execute immediately if this hook fires (≤240 chars).'},
+          afterMinutes: {type: 'number'},
+          below: {type: 'number'}, above: {type: 'number'},
+          holdMinutes: {type: 'number'}, waitMinutes: {type: 'number'},
+          minSlope30m: {type: 'number'}, maxSlope30m: {type: 'number'},
+          abovePerHr: {type: 'number'}, belowPerHr: {type: 'number'}, windowMinutes: {type: 'number'},
+          minBg: {type: 'number'}, maxBg: {type: 'number'},
+          direction: {type: 'string', enum: ['up', 'down', 'either']},
+          minDeltaPerHr: {type: 'number'}, minSlopePerHr: {type: 'number'}, maxSlopePerHr: {type: 'number'},
+          fromBelowPerHr: {type: 'number'}, fromAbovePerHr: {type: 'number'},
+          deviationMmolL: {type: 'number'}, aboveMmolL: {type: 'number'}, belowMmolL: {type: 'number'},
+          sustainSamples: {type: 'number'},
+          changeMmolL: {type: 'number'}, operationId: {type: 'string'},
+        }}}}},
+  {name: 'schedule_goal_wake', description: 'Schedule an additional check 15 minutes to 7 days ahead, independent of regular scheduling. Set replace=true to overwrite an existing extra wake when the plan changes.',
+    parameters: {afterMinutes: {type: 'number', description: 'Preferred: relative delay, 15 to 10080 minutes.'},
+      at: {type: 'string', description: 'Alternative ISO time with timezone; supply exactly one of at or afterMinutes.'},
+      replace: {type: 'boolean', description: 'Optional: set true to replace an existing extra wake even if the new time is later.'},
+      reason: {type: 'string', required: true}}},
+  {name: 'check_goal_conditions', description: 'Optionally check conditional follow-up plans for conflicting ranges and expiry. Read-only, no memory storage and no device command. Lower priority number wins when ranges overlap. Glucose is mg/dL; rate is mg/dL/min.',
+    parameters: {
+      expiresAt: {type: 'string', required: true}, changeReason: {type: 'string', required: true},
+      conditions: {type: 'array', required: true, items: {type: 'object', additionalProperties: false, properties: {
+        glucoseMin: {type: 'number'}, glucoseMax: {type: 'number'}, rateMin: {type: 'number'}, rateMax: {type: 'number'},
+        priority: {type: 'integer', required: true}, response: {type: 'string', required: true},
+      }}},
+    }},
+];

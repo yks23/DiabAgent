@@ -1,0 +1,15 @@
+[Unit]
+Description=Sweet Agent scheduled goal %i
+After=sweet-goal-virtual-device.service
+
+[Service]
+WorkingDirectory=%h/apps/sweet-goal-service/harness
+ExecStart=/usr/bin/flock --no-fork --nonblock %h/apps/sweet-goal-service/private/instances/%i/state/service.lock %h/.local/opt/node-v24.21.0-linux-x64/bin/node src/goal-service.mjs ../private/instances/%i/goal.json ../private/instances/%i/state
+Environment=PATH=%h/.local/opt/node-v24.21.0-linux-x64/bin:/usr/bin:/bin
+UMask=0077
+Restart=on-failure
+RestartSec=20
+TimeoutStopSec=30
+
+[Install]
+WantedBy=default.target

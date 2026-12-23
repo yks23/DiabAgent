@@ -1,0 +1,1139 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <title>Sweet Agent · 会话工作台</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./fonts/kai-1.7.0/font.css" media="(min-width: 769px)">
+  <link rel="stylesheet" href="./workspace.css?v=91">
+  <link rel="stylesheet" href="./chat-markdown.css?v=1">
+  <link rel="modulepreload" href="./workspace.js?v=151">
+  <link rel="modulepreload" href="./device-watch.js?v=3">
+  <link rel="modulepreload" href="./model-picker.js?v=2">
+  <link rel="modulepreload" href="./alarm-client.js?v=2">
+  <link rel="modulepreload" href="./slash-commands.js?v=1">
+  <link rel="modulepreload" href="./message-enhancer.js?v=2">
+  <link rel="modulepreload" href="./permission-control.js?v=1">
+  <link rel="modulepreload" href="./message-markdown.js?v=1">
+  <link rel="modulepreload" href="./vendor/chat-markdown-parser.js?v=1">
+  <link rel="modulepreload" href="./session-timeline.js?v=6">
+  <script type="module" src="./workspace.js?v=151"></script>
+</head>
+<body>
+  <div id="boot-state" class="boot-state">
+    <span class="brand-icon" aria-hidden="true"></span>
+    <p id="boot-status" role="status">正在打开工作台…</p>
+    <button type="button" id="boot-retry" class="btn-chip" hidden>重新连接</button>
+  </div>
+  <section id="login" class="login" hidden>
+    <form id="login-form" class="login-card">
+      <div class="brand"><span class="brand-icon" aria-hidden="true"></span><strong>Sweet Agent</strong></div>
+      <h1>进入工作台</h1>
+      <div class="login-tabs" role="tablist" aria-label="登录方式">
+        <button type="button" id="login-mode-password" class="login-tab" role="tab" aria-selected="true">账号密码</button>
+        <button type="button" id="login-mode-key" class="login-tab" role="tab" aria-selected="false">管理员密钥</button>
+      </div>
+      <div id="login-password-fields" class="login-fields">
+        <label for="login-username">用户名</label>
+        <input id="login-username" name="username" maxlength="32" autocomplete="username" placeholder="输入用户名" required>
+        <label for="login-password">密码</label>
+        <input id="login-password" name="password" type="password" maxlength="128" autocomplete="current-password" placeholder="输入密码" required>
+      </div>
+      <div id="login-key-fields" class="login-fields" hidden>
+        <label for="access-key">管理密钥</label>
+        <input id="access-key" name="key" type="password" autocomplete="current-password" placeholder="输入管理密钥" disabled>
+      </div>
+      <button class="primary" type="submit">登录</button>
+      <p id="login-error" class="error" role="alert"></p>
+    </form>
+  </section>
+  <main id="workspace" class="workspace" hidden>
+    <div id="drawer-backdrop" class="drawer-backdrop" hidden aria-hidden="true"></div>
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-head">
+        <div class="brand"><span class="brand-icon" aria-hidden="true"></span><strong>Sweet Agent</strong></div>
+        <button type="button" id="close-nav" class="icon-button sidebar-close" aria-label="关闭导航">×</button>
+      </div>
+      <div class="sidebar-scroll">
+        <div class="rail-section">
+          <div class="folder-toolbar">
+            <h2>工作区</h2>
+            <button type="button" id="new-workspace" title="连接工作区" aria-label="连接工作区">＋</button>
+          </div>
+          <nav id="workspace-list" class="folder-tree" aria-label="工作区和助手"></nav>
+        </div>
+      </div>
+      <div id="rail-tools" class="rail-tools">
+        <button id="open-therapy-skills" class="therapy-rail-btn" type="button" aria-haspopup="dialog" aria-controls="skills-dialog" title="查看和记录个人餐食/控糖疗法" hidden>
+          <i class="tool-glyph prompt-glyph" aria-hidden="true"></i>
+          <span>个人疗法</span>
+        </button>
+        <details id="admin-tools-drawer" class="admin-tools-drawer" hidden>
+          <summary><span>管理与开发</span><i class="admin-tools-caret" aria-hidden="true"></i></summary>
+          <nav id="workspace-tools" class="workspace-tools" aria-label="管理与开发" hidden>
+            <button id="open-platform-relay" type="button" aria-haspopup="dialog" aria-controls="platform-relay-dialog"><i class="tool-glyph relay-glyph" aria-hidden="true"></i>平台中转站</button>
+            <button id="open-skills" type="button" aria-haspopup="dialog" aria-controls="skills-dialog"><i class="tool-glyph prompt-glyph" aria-hidden="true"></i>技能 Skills</button>
+            <button id="open-persona" type="button"><i class="tool-glyph prompt-glyph" aria-hidden="true"></i>助手提示词</button>
+            <button id="open-workspace-feedback" type="button" aria-haspopup="dialog" aria-controls="feedback-dialog"><i class="tool-glyph review-glyph" aria-hidden="true"></i>反馈修复</button>
+            <button id="open-test-request" type="button" aria-haspopup="dialog" aria-controls="test-request-dialog"><i class="tool-glyph edit-glyph" aria-hidden="true"></i>修改代码</button>
+            <button id="open-developer-sessions" type="button" aria-haspopup="dialog" aria-controls="developer-dialog"><i class="tool-glyph terminal-glyph" aria-hidden="true"></i>开发会话</button>
+          </nav>
+        </details>
+      </div>
+      <div class="rail-bottom">
+        <span id="account-identity" class="account-identity" title="当前登录账号"></span>
+        <details id="account-options" class="action-menu account-options">
+          <summary title="工作台设置" aria-label="工作台设置"><i class="settings-glyph" aria-hidden="true"></i></summary>
+          <div class="session-options-body">
+            <button type="button" id="open-users" hidden>用户管理</button>
+            <button type="button" id="logout">退出登录</button>
+          </div>
+        </details>
+      </div>
+    </aside>
+    <section class="center">
+      <header class="topbar">
+        <button id="toggle-nav" class="icon-button mobile-menu" type="button" aria-expanded="false" aria-controls="sidebar" aria-label="打开导航">☰</button>
+        <div class="session-path">
+          <button type="button" id="crumb-workspace" title="打开工作区"></button><i aria-hidden="true">/</i>
+          <h1><button type="button" id="nav-chat" aria-current="page" title="打开会话"><span id="thread-title">会话</span><span class="mobile-agent-caret" aria-hidden="true">⌄</span></button></h1>
+          <span id="connection" data-state="waiting" role="status"><i></i><span id="connection-label">连接中</span></span>
+          <span id="activity-label" hidden>运行记录</span>
+        </div>
+        <div class="top-actions">
+          <details id="session-options" class="action-menu session-options">
+            <summary aria-label="会话和工作区选项" title="会话和工作区选项">···</summary>
+            <div class="session-options-body">
+              <button type="button" id="focus-mode">专注会话</button>
+              <button type="button" id="menu-therapy-skills" hidden>个人疗法</button>
+              <button type="button" id="nav-activity">运行记录</button>
+              <button type="button" id="open-agent-feedback" hidden>当前助手的反馈</button>
+              <details class="wake-menu"><summary>下一次触发条件</summary><p id="wake-summary"></p><ul id="wake-sources"></ul></details>
+              <button id="session-copy" type="button" disabled title="复制会话编号">复制会话编号<span class="sr-only" id="session-id"></span></button>
+              <div id="session-tools"></div>
+              <hr>
+              <button type="button" id="create-workspace-agent" hidden>新建助手</button>
+              <button type="button" id="rename-workspace" hidden>工作区设置</button>
+              <button type="button" id="rename-agent" hidden>重命名助手</button>
+              <button type="button" id="agent-permissions" hidden>助手权限</button>
+              <button type="button" id="refresh-native-agent" hidden>重载配置（/refresh）</button>
+              <button type="button" id="compact-native-agent" hidden>压缩上下文（/compact）</button>
+              <button type="button" id="clear-native-agent" hidden>清空新会话（/clear）</button>
+              <button type="button" id="toggle-native-agent" hidden></button>
+              <button type="button" id="kill-native-agent" class="danger-action" hidden>强制停止助手</button>
+              <button type="button" id="delete-native-agent" class="danger-action" hidden>删除助手</button>
+            </div>
+          </details>
+          <button type="button" id="quick-action-trigger" class="quick-action-trigger" aria-haspopup="dialog" aria-expanded="false" aria-controls="quick-drawer" title="统一快捷指令入口（⌘K / Ctrl+K）" hidden>
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+              <path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2L12 2z"></path>
+            </svg>
+            <span>快捷指令</span>
+            <kbd class="quick-kbd">⌘K</kbd>
+          </button>
+          <button type="button" id="quick-refresh-agent" class="icon-button" title="刷新设备与重载状态（/refresh）" aria-label="刷新" hidden>↻</button>
+          <button type="button" id="exit-focus" class="device-switch" title="恢复两侧栏（Esc）" hidden>退出专注</button>
+          <button id="toggle-inspector" class="device-switch" type="button" aria-expanded="true" aria-controls="inspector" title="展开或收起设备栏" aria-label="设备栏"><i aria-hidden="true"></i></button>
+        </div>
+      </header>
+      <div id="alarm-banner" class="alarm-banner" role="alert" aria-live="assertive" hidden></div>
+      <div class="mobile-top-strip">
+      <div id="wake-alarm-bar" class="wake-alarm-bar" data-state="idle" hidden>
+        <button type="button" id="wake-alarm-toggle" class="wake-alarm-main" aria-expanded="false" aria-controls="wake-alarm-details" title="查看全部唤醒条件">
+          <span class="wake-alarm-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="13" r="8"></circle>
+              <path d="M12 9v4l2.5 1.5"></path>
+              <path d="M5 3 2 6"></path>
+              <path d="m22 6-3-3"></path>
+            </svg>
+          </span>
+          <span class="wake-alarm-clock">
+            <span id="wake-alarm-label" class="wake-alarm-label">下次唤醒</span>
+            <strong id="wake-alarm-time" class="wake-alarm-time">--:--</strong>
+          </span>
+          <span class="wake-alarm-track" aria-hidden="true">
+            <span id="wake-alarm-fill" class="wake-alarm-fill"></span>
+          </span>
+          <span id="wake-alarm-countdown" class="wake-alarm-countdown">--:--</span>
+          <span id="wake-alarm-tag" class="wake-alarm-tag" hidden></span>
+          <span class="wake-alarm-caret" aria-hidden="true">▾</span>
+        </button>
+        <div id="wake-alarm-details" class="wake-alarm-details" hidden>
+          <p id="wake-alarm-reason" class="wake-alarm-reason" hidden></p>
+          <ul id="wake-alarm-list" class="wake-alarm-list"></ul>
+        </div>
+      </div>
+      <button type="button" id="mobile-history-toggle" class="mobile-history-toggle" aria-expanded="false" aria-controls="context-nav" hidden>历史 ▾</button>
+      </div>
+      <div id="goal-bar" class="goal-bar" hidden>
+        <span class="goal-bar-badge">🎯 目标</span>
+        <span id="goal-bar-text" class="goal-bar-text"></span>
+        <button type="button" id="goal-bar-clear" class="icon-button" title="清除当前阶段目标" aria-label="清除当前阶段目标">×</button>
+      </div>
+      <div id="context-nav" class="context-nav" aria-label="多尺度上下文导航" hidden>
+        <div class="ctx-day-bar">
+          <div id="ctx-day-strip" class="ctx-day-strip" role="tablist" aria-label="按日期切换上下文"></div>
+          <div class="ctx-day-tools">
+            <span id="ctx-loading-pill" class="ctx-loading-pill" hidden>载入中…</span>
+            <button type="button" id="ctx-sub-toggle" class="ctx-sub-toggle" aria-expanded="false" aria-controls="ctx-sub-bar" title="展开单日时段跳转、筛选与搜索">时段/筛选 ▾</button>
+          </div>
+        </div>
+        <div id="ctx-sub-bar" class="ctx-sub-bar" hidden>
+          <div id="ctx-period-row" class="ctx-period-row" hidden>
+            <span class="ctx-sub-label">日内时段</span>
+            <div id="ctx-period-strip" class="ctx-pill-group" role="group" aria-label="日内时段快跳"></div>
+            <div class="ctx-day-stepper">
+              <button type="button" id="ctx-prev-day" class="ctx-step-btn" title="前一天">← 前一天</button>
+              <button type="button" id="ctx-next-day" class="ctx-step-btn" title="后一天">后一天 →</button>
+            </div>
+          </div>
+          <div class="ctx-filter-row">
+            <div id="ctx-filter-strip" class="ctx-pill-group" role="group" aria-label="按事件类型筛选">
+              <button type="button" class="ctx-filter-pill" data-ctx-filter="all" aria-pressed="true">全部</button>
+              <button type="button" class="ctx-filter-pill" data-ctx-filter="user" aria-pressed="false">用户对话</button>
+              <button type="button" class="ctx-filter-pill" data-ctx-filter="action" aria-pressed="false">给药指令</button>
+              <button type="button" class="ctx-filter-pill" data-ctx-filter="compact" aria-pressed="false">压缩点</button>
+            </div>
+            <div class="ctx-search-wrap">
+              <input type="search" id="ctx-search" class="ctx-search" placeholder="搜对话 / 食物 / 剂量…" aria-label="在当前上下文中搜索">
+              <button type="button" id="ctx-search-clear" class="ctx-search-clear" aria-label="清空搜索" hidden>×</button>
+            </div>
+            <span id="ctx-match-meta" class="ctx-match-meta"></span>
+            <button type="button" id="ctx-load-more-days" class="ctx-load-more-btn" hidden>载入更早历史</button>
+          </div>
+        </div>
+      </div>
+      <div id="conversation-layout" class="conversation-layout">
+        <nav id="session-timeline" class="session-timeline" aria-label="会话时间轴" hidden></nav>
+        <button id="jump-latest" type="button" title="回到最新消息" aria-label="回到最新消息" hidden>↓</button>
+        <div id="thread" class="thread" tabindex="0" aria-label="会话记录">
+          <div id="thread-content" class="thread-content"><p class="empty">正在读取会话…</p></div>
+        </div>
+      </div>
+      <div class="composer-wrap" id="composer-wrap">
+        <div id="slash-palette" class="slash-palette" role="listbox" aria-label="斜杠命令" hidden></div>
+        <div id="permission-popover" class="permission-popover" role="menu" aria-label="助手操作权限" hidden></div>
+        <div id="image-draft" class="image-draft-list" hidden></div>
+        <form id="composer" class="composer">
+          <details id="image-picker"><summary aria-label="添加图片" title="添加图片（可多张）">＋</summary><div><button type="button" id="pick-image">上传图片（可多选）</button><button type="button" id="take-image">拍照（可连拍添加）</button></div></details>
+          <button type="button" id="composer-more-toggle" class="composer-more-toggle" aria-expanded="false" aria-controls="composer-secondary" title="模型、权限与命令">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="4" y1="6" x2="20" y2="6"></line>
+              <line x1="4" y1="12" x2="20" y2="12"></line>
+              <line x1="4" y1="18" x2="20" y2="18"></line>
+              <circle cx="9" cy="6" r="2" fill="currentColor"></circle>
+              <circle cx="15" cy="12" r="2" fill="currentColor"></circle>
+              <circle cx="10" cy="18" r="2" fill="currentColor"></circle>
+            </svg>
+            <span id="composer-more-label">调参</span>
+          </button>
+          <div id="composer-secondary" class="composer-secondary">
+            <button type="button" id="slash-trigger" class="slash-trigger" title="斜杠命令（/goal、/clear、/refresh…）" aria-label="打开斜杠命令">/</button>
+            <div id="model-settings" class="model-picker" role="group" aria-label="发送设置"></div>
+            <button type="button" id="permission-trigger" class="permission-trigger" aria-haspopup="menu" aria-expanded="false" hidden>
+              <svg class="perm-shield-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                <path d="M12 8v4"></path>
+                <circle cx="12" cy="15.5" r="0.6" fill="currentColor"></circle>
+              </svg>
+              <span class="perm-label">只读</span>
+              <span class="perm-caret" aria-hidden="true">▾</span>
+            </button>
+          </div>
+          <input type="file" hidden multiple id="image-file" accept="image/*"><input type="file" hidden id="camera-file" accept="image/*" capture="environment">
+          <label for="message" class="sr-only">给助手发消息</label>
+          <textarea id="message" rows="1" maxlength="4000" placeholder="发消息，或拍照上传餐食…" disabled></textarea>
+          <button type="button" id="voice-trigger" class="voice-trigger" title="语音输入（点击开始说话）" aria-label="语音输入" aria-pressed="false" disabled>
+            <svg class="voice-mic-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="9" y="2" width="6" height="12" rx="3"></rect>
+              <path d="M5 10a7 7 0 0 0 14 0"></path>
+              <line x1="12" y1="17" x2="12" y2="21"></line>
+              <line x1="8" y1="21" x2="16" y2="21"></line>
+            </svg>
+            <span class="voice-stop-icon" aria-hidden="true"></span>
+            <span class="voice-spin-icon" aria-hidden="true"></span>
+          </button>
+          <button id="send" type="submit" class="send" aria-label="发送" title="发送" disabled>→</button>
+        </form>
+        <span id="composer-status" role="status" hidden></span>
+      </div>
+    </section>
+    <aside id="inspector" class="inspector device-sidebar" aria-label="设备栏">
+      <header class="inspector-topbar">
+        <div class="device-heading-path">
+          <h2 id="device-view-title">设备</h2>
+        </div>
+        <div class="device-heading-actions">
+          <details id="device-options" class="action-menu">
+            <summary aria-label="设备选项" title="设备选项">···</summary>
+            <div class="session-options-body">
+              <button type="button" id="open-clock" hidden>仿真快进</button>
+              <button type="button" id="test-device-connection" hidden>测试连接</button>
+              <button type="button" id="edit-device-profile" hidden>编辑设备</button>
+              <button type="button" id="refresh-device-data">刷新数据</button>
+            </div>
+          </details>
+          <button type="button" id="close-inspector" class="icon-button" title="收起设备栏" aria-label="收起设备栏">×</button>
+        </div>
+      </header>
+      <div class="inspector-content" id="device-scroll">
+        <section id="panel-device" class="panel-page dashboard" aria-label="设备概览">
+          <p id="device-data-status" role="status"></p>
+          <select id="trend-range" class="trend-range" data-chart="glucose" aria-label="血糖图时间范围" disabled hidden>
+            <option value="3">近 3 小时</option><option value="8" selected>近 8 小时</option>
+            <option value="12">近 12 小时</option><option value="24">近 24 小时</option>
+            <option value="48">近 2 天</option><option value="72">近 3 天</option>
+          </select>
+          <section id="device-overview" data-chart="glucose" class="device-overview" aria-label="血糖趋势">
+            <div id="device-chart"></div>
+          </section>
+          <details class="equipment-details" id="unified-more-tools">
+            <summary>⚙️ 更多工具与记录（手动指令 / 历史 / 评分 / 设备）</summary>
+            <div class="unified-more-body">
+              <details class="equipment-details" id="unified-commands-section">
+                <summary>🕹️ 手动下发指令</summary>
+                <p id="manual-unavailable" class="dashboard-note">暂无可用指令</p>
+                <section id="manual-overview" hidden>
+                  <form id="manual-form" class="device-overview-body">
+                    <p id="manual-target"></p>
+                    <label for="manual-tool">操作</label>
+                    <select id="manual-tool" required></select>
+                    <div id="manual-parameters"></div>
+                    <div class="device-toolbar">
+                      <button type="submit" class="btn-chip">确认并提交</button>
+                      <button type="button" id="manual-check" class="btn-chip" hidden>查询回执</button>
+                    </div>
+                    <p id="manual-status" role="status"></p>
+                    <details id="manual-receipt" hidden><summary>指令编号</summary><p id="manual-receipt-id"></p></details>
+                  </form>
+                </section>
+              </details>
+              <details class="equipment-details" id="unified-history-section">
+                <summary>📋 完整操作历史</summary>
+                <section id="write-overview" aria-label="设备操作历史">
+                  <div class="device-overview-body">
+                    <div class="device-toolbar">
+                      <select id="write-actor" aria-label="按操作来源筛选"><option value="">全部来源</option></select>
+                      <button id="write-refresh" type="button" class="btn-chip">刷新记录</button>
+                    </div>
+                    <p id="write-state" role="status"></p>
+                    <ol id="write-rows"></ol>
+                    <button id="write-more" type="button" class="btn-chip" hidden>更早的记录</button>
+                  </div>
+                </section>
+              </details>
+              <details id="control-stats" class="equipment-details">
+                <summary class="score-head">
+                  <span class="score-label"><strong>血糖评分</strong><small>近 24 小时</small></span>
+                  <span class="score-reading"><b id="score-value">—</b><small> / 100</small></span>
+                </summary>
+                <dl id="score-metrics"></dl>
+                <details class="score-method"><summary>评分与统计口径</summary><p>按有效的 5 分钟采样段计算。COGI-4-8 权重为目标范围时间 50 分、低于 70 mg/dL 的时间 35 分、血糖标准差 15 分，显示下限为 1 分。连续三个采样段低于 54 mg/dL 计一次极低事件。剂量合计为已确认的大剂量与方波指令量，基础率调整另计次数。</p></details>
+              </details>
+              <details class="equipment-details" id="unified-extra-charts">
+                <summary>📉 分布 / 胰岛素活性 / 基础率</summary>
+                <div class="unified-extra-body">
+                  <label class="sr-only" for="chart-picker">选择扩展图表</label>
+                  <select id="chart-picker" title="选择扩展图表">
+                    <option value="distribution">血糖分布</option>
+                    <option value="insulin">胰岛素作用估算</option>
+                    <option value="estimates">体内状态估计</option>
+                    <option value="basal">基础率</option>
+                  </select>
+                  <section id="chart-distribution" data-extra-chart="distribution" aria-label="近 24 小时血糖读数分布">
+                    <div id="glucose-distribution"></div>
+                  </section>
+                  <section id="chart-insulin" data-extra-chart="insulin" aria-label="胰岛素作用估算" hidden>
+                    <div id="insulin-effect-chart"></div>
+                  </section>
+                  <section id="chart-estimates" data-extra-chart="estimates" aria-label="体内状态估计" hidden><div id="body-estimates"></div></section>
+                  <section id="chart-basal" data-extra-chart="basal" aria-label="基础率" hidden><div id="device-data"></div></section>
+                </div>
+              </details>
+              <details class="equipment-details" id="workspace-meals" hidden>
+                <summary>工作区餐照</summary>
+                <div class="meal-toolbar"><button class="btn-chip" type="button" id="meal-upload">上传（可多选）</button><button class="btn-chip" type="button" id="meal-camera">拍照</button></div>
+                <input hidden multiple type="file" id="meal-file" accept="image/jpeg,image/png,image/webp,image/gif">
+                <input hidden type="file" id="meal-camera-file" accept="image/*" capture="environment">
+                <p id="meal-status" role="status"></p><ul id="meal-list"></ul>
+              </details>
+              <details class="equipment-details" id="equipment-details">
+                <summary title="查看设备资料"><span id="device-type">设备资料</span></summary>
+                <div class="equipment-fields">
+                  <div id="device-registered" hidden><h3>登记资料</h3><dl class="basal-values" id="device-profile-values"></dl></div>
+                  <div id="device-reported" hidden><h3>设备上报</h3><dl id="device-components"></dl></div>
+                  <div id="reported-settings" hidden><h3>当前治疗设置</h3><dl class="basal-values" id="reported-settings-values"></dl></div>
+                  <dl class="basal-values" id="device-identity"><dt>设备编号</dt><dd id="dashboard-device"></dd></dl>
+                </div>
+              </details>
+            </div>
+          </details>
+        </section>
+      </div>
+    </aside>
+    <section id="mobile-settings-view" class="mobile-settings-view" aria-label="设置与管理" hidden></section>
+    <nav id="mobile-bottom-nav" class="mobile-bottom-nav" aria-label="移动端主导航">
+      <button type="button" class="mobile-tab-btn" data-mobile-view="monitor" aria-label="血糖监测">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="16" rx="4"></rect>
+          <polyline points="6 14 10 10 13.5 13 18 8"></polyline>
+        </svg>
+        <span>监测</span>
+      </button>
+      <button type="button" class="mobile-tab-btn" data-mobile-view="stats" aria-label="统计与记录">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12A9 9 0 1 1 12 3v9z"></path>
+          <path d="M15.5 3.7A9 9 0 0 1 20.3 8.5L15 11z"></path>
+        </svg>
+        <span>统计</span>
+      </button>
+      <button type="button" class="mobile-tab-btn is-active" data-mobile-view="chat" aria-current="page" aria-label="AI 助手">
+        <span class="mobile-tab-ai-badge" aria-hidden="true">AI</span>
+        <span>助手</span>
+      </button>
+      <button type="button" class="mobile-tab-btn" data-mobile-view="settings" aria-label="设置与个人">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="8" r="4"></circle>
+          <path d="M4 20c0-3.8 3.6-6 8-6s8 2.2 8 6"></path>
+        </svg>
+        <span>设置</span>
+      </button>
+    </nav>
+  </main>
+  <div id="quick-drawer-backdrop" class="quick-drawer-backdrop" hidden></div>
+  <aside id="quick-drawer" class="quick-drawer" role="dialog" aria-label="快捷指令小会话" hidden>
+    <header class="quick-drawer-head">
+      <div class="quick-drawer-title-wrap">
+        <span class="quick-drawer-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+            <path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2L12 2z"></path>
+          </svg>
+        </span>
+        <div class="quick-drawer-titles">
+          <h2 id="quick-drawer-title">快捷指令</h2>
+          <small id="quick-drawer-expiry">临时会话 · 闲置 30 分钟自动清除</small>
+        </div>
+      </div>
+      <div class="quick-drawer-actions">
+        <span id="quick-drawer-glucose" class="quick-glucose-pill" hidden></span>
+        <button type="button" id="quick-drawer-clear" class="btn-chip quick-clear-btn" title="立即清空临时对话" hidden>清空</button>
+        <button type="button" id="quick-drawer-close" class="icon-button" title="关闭（Esc）" aria-label="关闭快捷指令">×</button>
+      </div>
+    </header>
+    <div id="quick-drawer-thread" class="quick-drawer-thread" aria-live="polite"></div>
+    <div id="quick-drawer-chips" class="quick-drawer-chips"></div>
+    <form id="quick-drawer-form" class="quick-drawer-form">
+      <textarea id="quick-drawer-input" rows="1" maxlength="2000" placeholder="直接说或输入要做的事（打1U、录碳水、设运动目标…）"></textarea>
+      <div class="quick-drawer-bar">
+        <span id="quick-drawer-status" class="quick-drawer-status" role="status" hidden></span>
+        <div class="quick-drawer-controls">
+          <button type="button" id="quick-drawer-voice" class="voice-trigger" title="语音输入" aria-label="语音输入" aria-pressed="false">
+            <svg class="voice-mic-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="9" y="2" width="6" height="12" rx="3"></rect>
+              <path d="M5 10a7 7 0 0 0 14 0"></path>
+              <line x1="12" y1="17" x2="12" y2="21"></line>
+              <line x1="8" y1="21" x2="16" y2="21"></line>
+            </svg>
+            <span class="voice-stop-icon" aria-hidden="true"></span>
+            <span class="voice-spin-icon" aria-hidden="true"></span>
+          </button>
+          <button type="submit" id="quick-drawer-send" class="send quick-send" aria-label="执行" title="执行" disabled>→</button>
+        </div>
+      </div>
+    </form>
+  </aside>
+  <dialog id="platform-relay-dialog" class="modal-dialog" aria-labelledby="platform-relay-title">
+    <div class="dialog-form">
+      <div class="dialog-head relay-mgr-head">
+        <div>
+          <h2 id="platform-relay-title">平台 AAPS 中转站管理</h2>
+          <p id="platform-relay-summary" class="dialog-subtitle">统一管理中转站地址、注册设备、配对密钥与工作区绑定。</p>
+        </div>
+        <a id="platform-relay-external" class="btn-chip" href="https://diabagent.example.com/aapsserver/admin" target="_blank" rel="noopener noreferrer">原后台 ↗</a>
+      </div>
+      <details id="platform-relay-config-details" class="settings-section" open>
+        <summary>中转站连接配置（地址与 Admin Key）</summary>
+        <form id="platform-relay-config-form" class="settings-fields">
+          <div class="form-field">
+            <label for="platform-relay-url">平台中转站地址</label>
+            <input id="platform-relay-url" type="url" maxlength="1000" required placeholder="https://diabagent.example.com/aapsserver">
+          </div>
+          <div class="form-field">
+            <label for="platform-relay-admin-key">Admin Key（仅服务端加密保存，前端不回传明文）</label>
+            <input id="platform-relay-admin-key" type="password" maxlength="512" autocomplete="new-password" placeholder="填写中转站 Admin Key 以启用设备列表与密钥管理">
+          </div>
+          <div class="settings-action-row">
+            <button type="submit" id="save-platform-relay-config" class="btn-chip primary-chip">保存并测试连接</button>
+            <button type="button" id="refresh-platform-relay" class="btn-chip">刷新设备列表</button>
+          </div>
+        </form>
+      </details>
+      <div id="platform-relay-register-box" class="provision-box">
+        <form id="platform-relay-register-form" class="relay-register-grid">
+          <input id="relay-new-dev-name" maxlength="64" placeholder="设备名称（如：小明的贴片泵）">
+          <input id="relay-new-dev-id" maxlength="64" placeholder="设备编号（留空自动生成）">
+          <button type="submit" id="relay-register-btn" class="btn-chip primary-chip">＋ 注册新设备</button>
+        </form>
+        <div id="relay-mgr-pairing-card" class="pairing-card" hidden>
+          <div class="pairing-head">
+            <strong>📱 设备配对信息</strong>
+            <div class="provision-btn-group">
+              <button type="button" id="relay-mgr-copy-pairing" class="btn-chip">复制配对信息</button>
+              <button type="button" id="relay-mgr-create-ws" class="btn-chip primary-chip">用它建工作区</button>
+            </div>
+          </div>
+          <dl id="relay-mgr-pairing-dl" class="pairing-dl"></dl>
+        </div>
+      </div>
+      <p id="platform-relay-status" class="muted-note" role="status"></p>
+      <p id="platform-relay-error" class="error" role="alert"></p>
+      <div id="platform-relay-devices" class="relay-device-list"></div>
+      <div class="agent-dialog-actions">
+        <button type="button" id="close-platform-relay" class="primary">关闭</button>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="clock-dialog" class="modal-dialog" aria-labelledby="clock-title"><div class="dialog-form">
+    <h2 id="clock-title">仿真快进</h2>
+    <form id="clock-form"><label>快进时长（小时） <input id="clock-hours" type="number" value="3" min="0.1" max="24" step="0.1" required></label>
+    <button id="clock-submit" type="submit">快进并查看曲线</button></form>
+    <p role="status" id="clock-status"></p>
+    <div hidden id="clock-result"><canvas id="clock-chart" width="640" height="220" aria-label="快进期间的仿真血糖曲线"></canvas>
+    <label>查看时刻 <input type="range" id="clock-cursor" min="0" step="1"></label><output id="clock-reading"></output></div>
+    <form method="dialog"><button>关闭</button></form></div></dialog>
+  <dialog id="persona-dialog" class="modal-dialog" aria-labelledby="persona-title">
+    <div class="dialog-form"><h2 id="persona-title">助手提示词</h2><small id="persona-version"></small>
+      <div id="persona-text" class="persona-text"></div>
+      <form method="dialog"><button type="submit">关闭</button></form>
+    </div>
+  </dialog>
+  <dialog id="rename-dialog" class="modal-dialog">
+    <form id="rename-form" class="dialog-form">
+      <h2 id="rename-title">重命名</h2>
+      <div class="form-field">
+        <label for="rename-input">名称</label>
+        <input id="rename-input" name="name" maxlength="64" required>
+      </div>
+      <p id="rename-error" class="error" role="alert"></p>
+      <div class="agent-dialog-actions">
+        <button type="button" id="cancel-rename" class="btn-chip">取消</button>
+        <button type="submit" class="primary">保存</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="workspace-settings-dialog" class="modal-dialog" aria-labelledby="workspace-settings-title">
+    <form id="workspace-settings-form" class="dialog-form">
+      <div class="dialog-head">
+        <h2 id="workspace-settings-title">工作区设置</h2>
+        <p id="workspace-wizard-subtitle" class="dialog-subtitle" hidden>只需完成第 1 页设备连接，第 2、3 页已按设备自动预填推荐值，无需重复填写。</p>
+      </div>
+      <nav id="workspace-wizard-steps" class="wizard-steps" aria-label="配置步骤" hidden>
+        <button type="button" class="wizard-step-tab is-active" data-step="1"><span>1</span>连接设备（必填）</button>
+        <button type="button" class="wizard-step-tab" data-step="2"><span>2</span>安全护栏（已预填）</button>
+        <button type="button" class="wizard-step-tab" data-step="3"><span>3</span>确认启动（已预填）</button>
+      </nav>
+      <div class="wizard-pane" data-wizard-pane="1">
+        <div id="wizard-guide-collapsed-bar" class="wizard-guide-bar" hidden>
+          <span>📖 已隐藏新手配置说明（老手精简模式）</span>
+          <button type="button" id="wizard-show-guide" class="btn-chip">展开新手教程</button>
+        </div>
+        <div id="wizard-logic-guide" class="wizard-logic-guide" hidden>
+          <div class="logic-head-row">
+            <p class="logic-lead"><strong>一句话看懂：</strong>AI 助手需要<strong>看到你的实时血糖</strong>；如果你戴着可联网胰岛素泵，它还能通过中转站<strong>安全帮你调泵</strong>。</p>
+            <button type="button" id="wizard-dismiss-guide" class="btn-chip logic-dismiss-btn" title="后续新建工作区将默认精简，随时可再展开">我已熟悉，收起</button>
+          </div>
+          <div class="logic-flow" aria-label="配置链路说明">
+            <span class="logic-node">📱 你的设备<small>血糖仪 / 蓝牙胰岛素泵</small></span>
+            <span class="logic-arrow">→</span>
+            <span class="logic-node">🔌 数据桥梁<small>AAPS 中转站 或 Nightscout</small></span>
+            <span class="logic-arrow">→</span>
+            <span class="logic-node is-accent">✨ 本工作区<small>24 小时 AI 控糖助手</small></span>
+          </div>
+          <div class="logic-glossary">
+            <div><strong>什么是 AAPS 与中转站？</strong>AAPS（AndroidAPS）是安卓手机上连蓝牙胰岛素泵的 App；<strong>中转站</strong>是手机与 AI 之间的「安全传话筒」，并带硬件级剂量上限，防止超量打药。</div>
+            <div><strong>什么是 Nightscout？</strong>你的个人云端血糖记录网址（很多血糖仪 App 会把每 5 分钟血糖传到这里）。<strong>无泵/打胰岛素笔</strong>用户只连它即可；<strong>用泵用户</strong>选填它可补全长曲线与越界唤醒。</div>
+          </div>
+          <details id="wizard-novice-kb" class="novice-kb">
+            <summary>📖 第一次接触？点这里 1 分钟看懂所有名词与手机操作步骤</summary>
+            <div class="novice-kb-grid">
+              <section class="novice-kb-card" data-kb-topic="platform">
+                <h4>1. 有胰岛素泵（安卓 AAPS）怎么连？</h4>
+                <ol>
+                  <li>在下方选<strong>「我用胰岛素泵 + 安卓 AAPS」</strong>，点<strong>「一键生成新设备」</strong>。</li>
+                  <li>系统会生成 3 行配对信息（中转站地址、设备编号、<code>API Key</code>），点一键复制。</li>
+                  <li>打开手机里的 <strong>AAPS 伴侣 / 中转插件</strong> 粘贴保存即可；网页用的 <code>AI Key</code> 本页已自动填好，不用你抄。</li>
+                </ol>
+              </section>
+              <section class="novice-kb-card" data-kb-topic="nightscout">
+                <h4>2. 只有动态血糖仪（欧态 / 雅培 / 德康 / 硅基）？</h4>
+                <ol>
+                  <li>动态血糖仪需先把数据同步到 <strong>Nightscout</strong>（安卓常用 <code>xDrip+</code>，苹果常用 <code>Shuggah / Sweet Dreams</code> 或厂商转发工具）。</li>
+                  <li>拿到你的 Nightscout 网址（如 <code>https://xxx.com</code>）后，在下方选<strong>「我只有动态血糖仪」</strong>填进去即可。</li>
+                  <li>不需要胰岛素泵也能使用：AI 会 24 小时盯血糖趋势、给出打针/补碳建议并在高低糖时告警。</li>
+                </ol>
+              </section>
+              <section class="novice-kb-card" data-kb-topic="device">
+                <h4>3. 什么是「闭环 / 开环 / SMB」？我该选哪种？</h4>
+                <ul>
+                  <li><strong>动态闭环（AAPS 自动基础率 + SMB）</strong>：手机里的 AAPS 每 5 分钟会自动调基础率或补微量胰岛素（SMB），选这个后 AI 会配合闭环而不冲突。</li>
+                  <li><strong>开环胰岛素泵</strong>：泵只按固定基础率跑，不会自己调节，选这个后由 AI 全权帮你调。</li>
+                  <li><strong>不确定？</strong>直接用默认选项，连上后 AI 也会根据设备上报自动识别。</li>
+                </ul>
+              </section>
+              <section class="novice-kb-card" data-kb-topic="safety">
+                <h4>4. AI 会不会乱打胰岛素？有什么安全保障？</h4>
+                <ul>
+                  <li><strong>硬件级红线</strong>：中转站强制限制单次/每日最大剂量、低血糖禁打与冷却时间，超限直接拦截。</li>
+                  <li><strong>随时切只读</strong>：进入对话后，输入框右下角可随时一键切「只读观察」或「安全辅助（只记碳水不打药）」。</li>
+                </ul>
+              </section>
+            </div>
+          </details>
+        </div>
+        <div class="wizard-identity-grid">
+          <div class="form-field">
+            <label for="workspace-name">工作区名称（随便起个好记的名字）</label>
+            <input id="workspace-name" name="name" maxlength="64" required placeholder="例如：我的控糖工作区 / 宝宝的泵">
+          </div>
+          <div class="form-field" id="workspace-owner-field" hidden>
+            <label for="workspace-owner">归属用户</label>
+            <select id="workspace-owner" name="ownerId"></select>
+          </div>
+        </div>
+        <div id="workspace-connect-modes" class="connect-mode-grid" hidden>
+          <button type="button" class="connect-mode-card is-selected" data-connect-mode="platform">
+            <strong>🚀 我用胰岛素泵 + 安卓 AAPS</strong>
+            <small>推荐 · 一键配好平台中转站，配对手机后可看血糖也能控泵</small>
+          </button>
+          <button type="button" class="connect-mode-card" data-connect-mode="custom">
+            <strong>🔌 我已有外部中转站</strong>
+            <small>别人给过或自己搭过 AAPS 中转站，直接填地址和 AI Key</small>
+          </button>
+          <button type="button" class="connect-mode-card" data-connect-mode="nightscout">
+            <strong>📈 我只有动态血糖仪（无泵）</strong>
+            <small>胰岛素笔 / 仅监测 · 通过 Nightscout 网址实时盯血糖与告警</small>
+          </button>
+        </div>
+        <div id="platform-provision-box" class="provision-box" hidden>
+          <div class="provision-row">
+            <div>
+              <strong>第一步：获取中转站配对信息（自动填好本页，无需手输）</strong>
+              <p class="muted-note">点右侧按钮自动生成独立设备；若中转站里已有未绑定设备，也可以直接下拉选用。</p>
+            </div>
+            <div class="provision-btn-group">
+              <button type="button" id="provision-platform-relay" class="btn-chip primary-chip">一键生成新设备</button>
+              <button type="button" id="wizard-open-relay-mgr" class="btn-chip" hidden>中转站管理</button>
+            </div>
+          </div>
+          <div id="wizard-existing-relay-row" class="existing-relay-row" hidden>
+            <label for="wizard-existing-relay-select">或直接选用中转站上未绑定的已有设备（自动同步其安全上限）</label>
+            <div class="existing-relay-controls">
+              <select id="wizard-existing-relay-select"></select>
+              <button type="button" id="wizard-use-existing-relay" class="btn-chip">选用并自动填入</button>
+            </div>
+          </div>
+          <div id="provision-pairing-card" class="pairing-card" hidden>
+            <div class="pairing-head">
+              <strong>✅ 本页已自动填好 · 请把下面 3 项复制到手机 AAPS 伴侣</strong>
+              <button type="button" id="copy-pairing-info" class="btn-chip">一键复制给手机</button>
+            </div>
+            <dl id="provision-pairing-details" class="pairing-dl"></dl>
+            <p id="wizard-pairing-howto" class="pairing-howto">💡 区分两把钥匙：上面的 <code>API Key</code> 贴给<strong>手机 AAPS 伴侣</strong>；网页助手用的 <code>AI Key</code> 已自动填在下方，你不需要操作。</p>
+          </div>
+        </div>
+        <div id="wizard-quick-preset-bar" class="quick-preset-box" hidden>
+          <div class="quick-preset-head">
+            <label for="wizard-quick-preset">第二步：选一下你的控糖方式（让 AI 懂你的设备，不确定保持默认即可）</label>
+          </div>
+          <select id="wizard-quick-preset"></select>
+          <p id="wizard-quick-preset-hint" class="muted-note"></p>
+        </div>
+        <details class="settings-section" id="workspace-relay-section">
+          <summary id="workspace-relay-summary">AAPS 中转站连接</summary>
+          <div class="settings-fields">
+            <div class="form-field">
+              <label for="new-relay-url">中转站地址</label>
+              <input id="new-relay-url" name="baseUrl" type="url" maxlength="1000" placeholder="https://…" required>
+            </div>
+            <div class="form-field">
+              <label for="new-device-id">设备编号</label>
+              <input id="new-device-id" name="deviceId" maxlength="128" required>
+            </div>
+            <div class="form-field">
+              <label for="new-device-key">设备访问密钥（AI Key）</label>
+              <input id="new-device-key" name="aiKey" type="password" maxlength="8192" autocomplete="new-password">
+            </div>
+            <label class="toggle-row" id="workspace-write-row">
+              <input type="checkbox" id="workspace-write-enabled" checked>
+              <span>允许工作区下发设备指令（具体权限可在助手右下角随时切只读/自动）</span>
+            </label>
+            <p id="workspace-relay-note" class="muted-note"></p>
+            <button type="button" id="test-workspace-connection" class="btn-chip">测试连接</button>
+          </div>
+        </details>
+        <details class="settings-section" id="workspace-nightscout-section">
+          <summary id="workspace-ns-summary">Nightscout 云端血糖源（可选，后续随时可补）</summary>
+          <div class="settings-fields">
+            <div id="wizard-ns-novice-tip" class="novice-inline-tip" hidden>
+              <strong>💡 怎么填 Nightscout？</strong>
+              <p><strong>网址</strong>：就是你平时打开看云端血糖曲线的地址（如 <code>https://你的域名</code>）。<strong>密钥</strong>：公开免密查看的站点直接留空；加密站点选 <code>API Secret</code> 填建站密码，或在 Nightscout「管理员工具」生成带只读权限的 <code>Access Token</code>。</p>
+            </div>
+            <div class="form-field">
+              <label for="new-ns-url">Nightscout 网址</label>
+              <input id="new-ns-url" name="nsUrl" type="url" maxlength="1000" placeholder="https://…（没有可先留空）">
+            </div>
+            <div class="form-field">
+              <label for="new-ns-auth">验证方式（公开站点不用管）</label>
+              <select id="new-ns-auth" name="nsAuthType">
+                <option value="api_secret">API Secret（建站主密码，默认）</option>
+                <option value="access_token">Access Token（后台生成的访问令牌）</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="new-ns-token">Nightscout 密码 / Token（公开站点可留空）</label>
+              <input id="new-ns-token" name="nsToken" type="password" maxlength="4096" autocomplete="new-password" placeholder="公开站点可留空">
+            </div>
+            <p id="workspace-ns-note" class="muted-note"></p>
+            <button type="button" id="test-workspace-ns" class="btn-chip">测试连接（含 Nightscout）</button>
+          </div>
+        </details>
+        <details class="settings-section" id="workspace-profile-section">
+          <summary id="workspace-profile-summary">设备类型与运行逻辑（高级微调，一般无需修改）</summary>
+          <div class="settings-fields" id="workspace-profile-fields"></div>
+        </details>
+      </div>
+      <div class="wizard-pane" data-wizard-pane="2">
+        <div id="wizard-safety-presets" class="safety-preset-box" hidden>
+          <div class="safety-preset-head">
+            <strong>护栏与告警已按推荐方案预填，可一键切换档位（无需逐项填写）</strong>
+            <p id="wizard-safety-preset-note" class="muted-note">以下参数都会在创建时同步生效，之后随时可在工作区设置里微调。</p>
+          </div>
+          <div class="safety-preset-grid" role="group" aria-label="安全护栏预设">
+            <button type="button" class="safety-preset-btn is-selected" data-safety-preset="standard">
+              <strong>🛡️ 稳健标准</strong>
+              <small>4.0–8.0 · 单次≤5U · 低&lt;3.9</small>
+            </button>
+            <button type="button" class="safety-preset-btn" data-safety-preset="adult_relaxed">
+              <strong>⚡ 宽松成人</strong>
+              <small>4.0–9.0 · 单次≤8U · 低&lt;3.9</small>
+            </button>
+            <button type="button" class="safety-preset-btn" data-safety-preset="conservative">
+              <strong>🧸 保守 / 儿童</strong>
+              <small>4.5–8.5 · 单次≤2.5U · 低&lt;4.2</small>
+            </button>
+          </div>
+          <p id="wizard-safety-mini-explain" class="novice-mini-explain">💡 <strong>这些数字代表什么？</strong>「单次/每日上限」是中转站硬件红线，超量直接拦截；「冷却时间」是两次自动给药的最短间隔；「告警阈值」决定血糖过低或持续过高时何时响铃/发推送。</p>
+        </div>
+        <div class="settings-section wizard-range-box" id="workspace-range-section">
+          <p class="section-label">目标血糖监测范围（mmol/L）</p>
+          <div class="range-pair">
+            <div class="form-field">
+              <label for="workspace-range-min">下限（mmol/L）</label>
+              <input id="workspace-range-min" type="number" step="0.1" min="2.5" max="10" value="4.0">
+            </div>
+            <div class="form-field">
+              <label for="workspace-range-max">上限（mmol/L）</label>
+              <input id="workspace-range-max" type="number" step="0.1" min="5" max="22" value="8.0">
+            </div>
+          </div>
+          <p class="muted-note">超出此范围时会自动标出高/低血糖偏移并支持 CGM 越界唤醒。</p>
+        </div>
+        <details class="settings-section" id="workspace-safety-section">
+          <summary id="workspace-safety-summary">中转站安全上限（防误操作硬护栏）</summary>
+          <div class="settings-fields">
+            <p id="workspace-safety-status" class="muted-note">展开后自动读取中转站当前设备上限。</p>
+            <div class="form-field">
+              <label for="safety-max-single-bolus">单次大剂量上限（U）</label>
+              <input id="safety-max-single-bolus" type="number" step="0.1" min="0.1" max="30">
+            </div>
+            <div class="form-field">
+              <label for="safety-max-daily-bolus">每日大剂量上限（U）</label>
+              <input id="safety-max-daily-bolus" type="number" step="0.5" min="1" max="200">
+            </div>
+            <div class="form-field">
+              <label for="safety-min-bg-for-bolus">允许大剂量的最低血糖（mg/dL）<small id="safety-min-bg-mmol" class="muted-note"></small></label>
+              <input id="safety-min-bg-for-bolus" type="number" step="1" min="40" max="150">
+            </div>
+            <div class="form-field">
+              <label for="safety-bolus-cooldown">大剂量冷却时间（分钟）</label>
+              <input id="safety-bolus-cooldown" type="number" step="1" min="0" max="30">
+            </div>
+            <div class="form-field">
+              <label for="safety-extended-cooldown">方波冷却时间（分钟）</label>
+              <input id="safety-extended-cooldown" type="number" step="1" min="0" max="30">
+            </div>
+            <div class="form-field">
+              <label for="safety-carbs-cooldown">碳水记录冷却时间（分钟）</label>
+              <input id="safety-carbs-cooldown" type="number" step="1" min="0" max="10">
+            </div>
+            <div class="settings-action-row" id="workspace-safety-edit-actions">
+              <button type="button" id="reload-workspace-safety" class="btn-chip">重新读取</button>
+              <button type="button" id="save-workspace-safety" class="btn-chip">保存安全参数</button>
+            </div>
+          </div>
+        </details>
+        <details class="settings-section" id="workspace-alarm-section">
+          <summary id="workspace-alarm-summary">告警与强提醒策略</summary>
+          <div class="settings-fields">
+            <p id="workspace-alarm-status" class="muted-note">配置低血糖、持续高血糖及泵指令失败时的强告警策略。</p>
+            <label class="toggle-row"><input id="alarm-enabled" type="checkbox" checked><span>启用工作区告警</span></label>
+            <label class="toggle-row"><input id="alarm-sound" type="checkbox" checked><span>网页警报提示音</span></label>
+            <div class="form-field">
+              <label for="alarm-low-mmol">低血糖预警阈值（mmol/L）</label>
+              <input id="alarm-low-mmol" type="number" step="0.1" min="2.8" max="5.5" value="3.9">
+            </div>
+            <div class="form-field">
+              <label for="alarm-critical-low-mmol">紧急低血糖阈值（mmol/L）</label>
+              <input id="alarm-critical-low-mmol" type="number" step="0.1" min="2.0" max="4.5" value="3.0">
+            </div>
+            <div class="form-field">
+              <label for="alarm-high-mmol">持续高血糖告警阈值（mmol/L）</label>
+              <input id="alarm-high-mmol" type="number" step="0.1" min="9.0" max="22.0" value="13.9">
+            </div>
+            <div class="form-field">
+              <label for="alarm-sustained-min">持续高血糖最短时长（分钟）</label>
+              <input id="alarm-sustained-min" type="number" step="5" min="15" max="240" value="60">
+            </div>
+            <div class="form-field">
+              <label for="alarm-webhook-url">外部推送 Webhook（可选，支持飞书 / 企微 / Bark / JSON）</label>
+              <input id="alarm-webhook-url" type="url" maxlength="1000" placeholder="https://open.feishu.cn/open-apis/bot/v2/hook/…">
+            </div>
+            <div class="settings-action-row" id="workspace-alarm-edit-actions">
+              <button type="button" id="save-workspace-alarm" class="btn-chip">保存告警策略</button>
+              <button type="button" id="enable-browser-notify" class="btn-chip">开启浏览器通知</button>
+              <button type="button" id="test-workspace-alarm" class="btn-chip">发送测试告警</button>
+            </div>
+          </div>
+        </details>
+      </div>
+      <div class="wizard-pane" data-wizard-pane="3">
+        <div id="wizard-review-summary" class="wizard-review-card" hidden></div>
+        <div id="workspace-default-agent-section" class="wizard-agent-box" hidden>
+          <label class="toggle-row">
+            <input type="checkbox" id="wizard-create-agent" checked>
+            <strong>创建完成后自动启动首个守护助手（已预填，直接点完成即可）</strong>
+          </label>
+          <div id="wizard-agent-fields" class="settings-fields">
+            <div class="form-field">
+              <label for="wizard-agent-perm">助手初始权限（随时可在输入框右下角一键切换）</label>
+              <select id="wizard-agent-perm">
+                <option value="auto" selected>自动调泵（推荐：大剂量、临时基础率、临时目标与记碳水）</option>
+                <option value="safe">安全辅助（仅记录碳水与临时目标，不动胰岛素）</option>
+                <option value="readonly">只读观察（仅监测提醒，绝不操作设备）</option>
+              </select>
+            </div>
+            <details class="settings-section wizard-agent-more">
+              <summary>修改默认助手名称或巡检频率（可选，默认：日常监控 · 每 30 分钟）</summary>
+              <div class="settings-fields">
+                <div class="form-field">
+                  <label for="wizard-agent-name">默认助手名称</label>
+                  <input id="wizard-agent-name" maxlength="64" value="日常监控" placeholder="例如：日常监控">
+                </div>
+                <div class="form-field">
+                  <label for="wizard-agent-interval">定时复查间隔（分钟）</label>
+                  <input id="wizard-agent-interval" type="number" min="5" max="1440" value="30">
+                </div>
+                <label class="toggle-row">
+                  <input type="checkbox" id="wizard-agent-cgm-wake" checked>
+                  <span>血糖越界或剧烈波动时自动唤醒（需配置 Nightscout）</span>
+                </label>
+              </div>
+            </details>
+          </div>
+          <p class="wizard-finish-hint">💡 <strong>守护助手</strong>会按间隔自动盯血糖并提醒；进页面后右上角的<strong>「✦ 快捷指令」</strong>可以随时一句话快速打药、记碳水或设运动目标。</p>
+        </div>
+        <details class="settings-section" id="workspace-access-section">
+          <summary>权限与成员助手</summary>
+          <div class="settings-fields">
+            <p class="muted-note" id="workspace-capabilities"></p>
+            <fieldset id="workspace-manual-grants"><legend>用户手动操作</legend></fieldset>
+            <div id="workspace-agent-access" aria-label="各助手权限"></div>
+          </div>
+        </details>
+        <div class="settings-remove" id="workspace-remove-section" hidden>
+          <button type="button" id="delete-workspace">删除工作区</button>
+          <span class="muted-note" id="workspace-delete-note"></span>
+        </div>
+      </div>
+      <p id="workspace-settings-error" class="error" role="alert"></p>
+      <div class="agent-dialog-actions">
+        <button type="button" id="cancel-workspace-settings" class="secondary">取消</button>
+        <button type="button" id="wizard-prev-step" class="secondary" hidden>上一步</button>
+        <button type="button" id="wizard-quick-finish" class="secondary wizard-quick-finish-btn" hidden>按默认直接完成</button>
+        <button type="button" id="wizard-next-step" class="primary" hidden>下一步</button>
+        <button type="submit" id="save-workspace-settings" class="primary">保存</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="connection-diagnostic" class="modal-dialog" aria-labelledby="connection-diagnostic-title">
+    <div class="dialog-form">
+      <div class="dialog-head">
+        <h2 id="connection-diagnostic-title">连接诊断</h2>
+        <p id="diagnostic-target" class="dialog-subtitle"></p>
+      </div>
+      <p id="diagnostic-status" role="status"></p>
+      <div id="diagnostic-results" hidden></div>
+      <div class="agent-dialog-actions">
+        <button type="button" id="diagnostic-copy" class="subtle" hidden>复制报告</button>
+        <button type="button" id="diagnostic-retry" class="secondary">重新测试</button>
+        <button type="button" id="diagnostic-close" class="primary" autofocus>关闭</button>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="native-agent-dialog" class="modal-dialog" aria-labelledby="native-agent-dialog-title">
+    <form id="native-agent-form" class="dialog-form">
+      <div class="dialog-head">
+        <h2 id="native-agent-dialog-title">新建助手</h2>
+        <p id="native-agent-workspace" class="dialog-subtitle"></p>
+      </div>
+      <div class="form-field" id="agent-name-field">
+        <label id="new-agent-name-label" for="new-agent-name">名称</label>
+        <input id="new-agent-name" name="name" maxlength="64" required placeholder="例如：夜间监测">
+      </div>
+      <section id="agent-tool-permissions" aria-label="工具权限">
+        <details class="tool-list-fold">
+          <summary>基础工具</summary>
+          <ul id="agent-read-tools"></ul>
+        </details>
+        <label class="device-operations-option toggle-row">
+          <input type="checkbox" id="allow-device-operations" name="deviceOperations">
+          <span>允许操作设备</span>
+        </label>
+        <p id="device-operations-unavailable" class="muted-note" hidden>此连接未开放设备写入。</p>
+        <fieldset id="device-operations-notice" hidden disabled>
+          <legend>逐项授权</legend>
+          <p id="device-operations-warning" role="alert"></p>
+          <div class="write-tools-toolbar">
+            <span id="write-tools-count" class="write-tools-count"></span>
+          </div>
+          <ul id="agent-write-tools"></ul>
+        </fieldset>
+      </section>
+      <section id="agent-shared-wakes" aria-label="唤醒与复查">
+        <p class="section-label">唤醒与复查</p>
+        <label class="device-operations-option toggle-row">
+          <input type="checkbox" id="agent-auto-cgm-wake" name="autoCgmWake">
+          <span>参与 CGM 越界与剧烈波动自动唤醒</span>
+        </label>
+        <p id="agent-auto-cgm-wake-note" class="muted-note" hidden>需先在工作区设置中配置 Nightscout 后方可开启。</p>
+        <label class="device-operations-option toggle-row">
+          <input type="checkbox" id="agent-daily-review" name="dailyReview">
+          <span>参与每日 21:00 复盘</span>
+        </label>
+        <label for="agent-monitor-interval">最长复查间隔（分钟）</label>
+        <input id="agent-monitor-interval" name="monitorIntervalMinutes" type="number" min="1" max="10080" step="1" placeholder="留空关闭">
+      </section>
+      <p id="permission-apply-note" class="muted-note" hidden></p>
+      <p id="native-agent-error" class="error" role="alert"></p>
+      <button type="button" id="reload-agent-access" class="btn-chip" hidden>重新读取权限</button>
+      <div class="agent-dialog-actions">
+        <button type="button" id="cancel-native-agent" class="secondary">取消</button>
+        <button type="submit" id="confirm-native-agent" class="primary">创建并启动</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="feedback-dialog" class="modal-dialog" aria-labelledby="feedback-title">
+    <div class="dialog-form">
+      <header class="feedback-header">
+        <button type="button" id="feedback-back" class="back-icon" aria-label="返回反馈记录" hidden>‹</button>
+        <h2 id="feedback-title" tabindex="-1">操作反馈</h2>
+        <button type="button" id="feedback-close" class="icon-button" aria-label="关闭反馈">×</button>
+      </header>
+      <p id="feedback-target" class="dialog-subtitle"></p>
+      <div id="feedback-filters" class="feedback-filters" hidden>
+        <label>工作区<select id="feedback-workspace"></select></label>
+        <label>助手<select id="feedback-agent"></select></label>
+      </div>
+      <form id="feedback-form" class="dialog-form" hidden>
+        <div class="form-field">
+          <label for="feedback-text">哪里需要改进？</label>
+          <textarea id="feedback-text" rows="4" maxlength="4000" required placeholder="写下你观察到的问题和期望的表现…" aria-describedby="feedback-hint"></textarea>
+          <small id="feedback-hint">提交时会附上本轮会话记录。</small>
+        </div>
+        <button id="feedback-previous" type="button" class="feedback-link" hidden></button>
+        <div class="agent-dialog-actions">
+          <button type="button" id="feedback-history" class="subtle">反馈记录</button>
+          <button type="submit" id="feedback-submit" class="primary" disabled>提交反馈</button>
+        </div>
+      </form>
+      <p id="feedback-status" role="status"></p>
+      <div id="feedback-results" hidden></div>
+      <button type="button" id="feedback-reload" class="btn-chip" hidden>重新加载</button>
+    </div>
+  </dialog>
+  <dialog id="test-request-dialog" class="modal-dialog" aria-labelledby="test-request-title">
+    <form id="test-request-form" class="dialog-form">
+      <div class="dialog-head">
+        <h2 id="test-request-title">修改代码</h2>
+        <p class="dialog-subtitle">改动保存在独立测试副本中。</p>
+      </div>
+      <div class="form-field">
+        <label for="test-request-scope">修改范围</label>
+        <select id="test-request-scope" name="scope">
+          <option value="frontend">前端</option>
+          <option value="backend">后端</option>
+          <option value="both">前端和后端</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label for="test-request-text">需要修改什么</label>
+        <textarea id="test-request-text" name="text" rows="5" maxlength="3000" required placeholder="描述期望的页面或接口改动…"></textarea>
+      </div>
+      <p id="test-request-status" role="status"></p>
+      <ul id="code-edit-files" hidden></ul>
+      <pre id="code-edit-preview" hidden></pre>
+      <div class="agent-dialog-actions">
+        <button type="button" id="close-test-request" class="secondary">关闭</button>
+        <button type="submit" class="primary">执行修改</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="developer-dialog" aria-labelledby="developer-label">
+    <div class="developer-shell">
+      <header class="developer-header">
+        <h2 id="developer-label">开发会话</h2>
+        <div id="developer-agent-tabs" class="developer-agent-tabs" role="tablist" aria-label="选择开发 Agent"></div>
+        <button id="developer-close" class="icon-button" type="button" aria-label="关闭开发会话" title="关闭">×</button>
+      </header>
+      <div class="developer-columns">
+        <section id="developer-picker" class="developer-picker" aria-label="选择开发会话">
+          <header><h3>历史会话</h3>
+            <button id="developer-new" type="button" class="icon-button" aria-label="新建开发会话" title="新建会话">＋</button>
+            <button id="developer-reload" type="button" class="icon-button" title="刷新会话列表" aria-label="刷新会话列表">↻</button>
+          </header>
+          <p id="developer-agent-hint" class="developer-agent-hint" hidden></p>
+          <p id="developer-list-status" role="status"></p>
+          <nav id="developer-list" aria-label="此项目的开发会话"></nav>
+          <button type="button" class="btn-chip" id="developer-more" hidden>更多会话</button>
+        </section>
+        <section id="developer-chat" class="developer-chat" aria-labelledby="developer-title">
+          <header>
+            <button id="developer-back" class="icon-button" type="button" aria-label="返回会话列表" title="会话列表">‹</button>
+            <h3 id="developer-title" tabindex="-1">选择一个会话</h3>
+            <span id="developer-turn-state" role="status"></span>
+            <button id="developer-fork" type="button" class="btn-chip" title="复制此处的对话历史，继续一个独立会话" hidden>分叉</button>
+          </header>
+          <div id="developer-scroll" tabindex="0" aria-label="开发会话记录">
+            <button type="button" class="btn-chip" id="developer-earlier" hidden>更早的消息</button>
+            <p id="developer-history-status" role="status"></p>
+            <div id="developer-messages"></div>
+          </div>
+          <footer id="developer-input-panel" hidden>
+            <details id="developer-queue" hidden>
+              <summary id="developer-queue-title">附加队列</summary>
+              <ol id="developer-queue-items"></ol>
+            </details>
+            <div id="developer-approvals" aria-label="Codex 的确认与提问" hidden></div>
+            <p id="developer-feedback" role="status"></p>
+            <form id="developer-composer" class="composer">
+              <label for="developer-input" class="sr-only">给此会话中的 Codex 发消息</label>
+              <textarea id="developer-input" rows="1" maxlength="16000" placeholder="继续这个 Codex 会话…" required></textarea>
+              <div id="developer-model-settings" class="model-picker" role="group" aria-label="发送设置"></div>
+              <button id="developer-send" type="submit" class="send" aria-label="发送给 Codex" title="发送" disabled>↑</button>
+            </form>
+          </footer>
+        </section>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="skills-dialog" class="modal-dialog skills-dialog" aria-labelledby="skills-dialog-title">
+    <div class="dialog-form">
+      <div class="dialog-head">
+        <div>
+          <h2 id="skills-dialog-title">个人疗法 &amp; 技能（Skills）</h2>
+          <p id="skills-dialog-subtitle" class="muted-note">记下你每天三餐补针或常见场景打法，助手每次决策都会自动遵循。</p>
+        </div>
+        <div class="skills-head-actions">
+          <button type="button" id="skills-new-btn" class="primary">＋ 记录新疗法</button>
+          <button type="button" id="close-skills" class="icon-button" aria-label="关闭技能管理">×</button>
+        </div>
+      </div>
+      <div class="skills-tabs" role="tablist" aria-label="疗法与技能范围">
+        <button type="button" id="skills-tab-personal" class="skills-tab is-active" role="tab" aria-selected="true">我的个人疗法</button>
+        <button type="button" id="skills-tab-global" class="skills-tab" role="tab" aria-selected="false">系统全局 Skills</button>
+      </div>
+      <p id="skills-error" class="error" role="alert"></p>
+      <p id="skills-status" class="muted-note"></p>
+      <section id="skills-editor-wrap" class="skills-editor-wrap" hidden>
+        <div id="skills-templates" class="skills-templates"></div>
+        <form id="skills-editor-form" class="skills-editor-form">
+          <div class="skills-editor-top-row">
+            <div id="skill-edit-id-field" class="form-field">
+              <label id="skill-edit-id-label" for="skill-edit-id">疗法名称</label>
+              <input id="skill-edit-id" required maxlength="60" placeholder="例如：每日三餐补针疗法">
+            </div>
+            <div id="skill-edit-category-field" class="form-field">
+              <label for="skill-edit-category">分类</label>
+              <select id="skill-edit-category">
+                <option value="meal">三餐补针</option>
+                <option value="food">单品外食</option>
+                <option value="basal">基础率时段</option>
+                <option value="dosing">用量校准</option>
+                <option value="exercise">运动日</option>
+                <option value="night">夜间/黎明</option>
+                <option value="special">特殊日</option>
+                <option value="other">其他疗法</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-field">
+            <label id="skill-edit-desc-label" for="skill-edit-desc">什么时候使用这条疗法（触发时机）</label>
+            <input id="skill-edit-desc" required maxlength="400" placeholder="例如：每天早/午/晚餐前、发餐照或报碳水时">
+          </div>
+          <div class="form-field">
+            <label id="skill-edit-body-label" for="skill-edit-body">具体执行规则</label>
+            <textarea id="skill-edit-body" rows="8" required placeholder="写明提前打针时间、碳水比、拆分比例与注意事项…"></textarea>
+          </div>
+          <div class="skills-editor-actions">
+            <button type="button" id="skill-edit-cancel" class="btn-chip">取消</button>
+            <button type="submit" id="skill-edit-save" class="primary">保存个人疗法</button>
+          </div>
+        </form>
+      </section>
+      <div id="skills-list" class="skills-list"></div>
+    </div>
+  </dialog>
+  <dialog id="users-dialog" class="modal-dialog" aria-labelledby="users-dialog-title">
+    <div class="dialog-form">
+      <div class="dialog-head users-dialog-head">
+        <h2 id="users-dialog-title">用户管理</h2>
+        <button type="button" id="close-users" class="icon-button" aria-label="关闭用户管理">×</button>
+      </div>
+      <form id="create-user-form" class="create-user-form">
+        <p class="section-label">新建测试用户（仅管理员可创建）</p>
+        <div class="create-user-grid">
+          <div class="form-field">
+            <label for="new-user-username">用户名</label>
+            <input id="new-user-username" name="username" maxlength="32" required>
+          </div>
+          <div class="form-field">
+            <label for="new-user-display-name">显示名称</label>
+            <input id="new-user-display-name" name="displayName" maxlength="40" placeholder="可选，如：杨清尧">
+          </div>
+          <div class="form-field">
+            <label for="new-user-password">登录密码</label>
+            <input id="new-user-password" name="password" type="password" minlength="6" maxlength="128" autocomplete="new-password" required placeholder="至少 6 位">
+          </div>
+          <div class="form-field">
+            <label for="new-user-role">角色</label>
+            <select id="new-user-role" name="role">
+              <option value="user">普通用户（仅看本人工作区）</option>
+              <option value="admin">管理员（可看全部工作区）</option>
+            </select>
+          </div>
+        </div>
+        <div class="users-create-actions">
+          <button type="submit" id="create-user-submit" class="primary">创建用户</button>
+        </div>
+      </form>
+      <p id="users-error" class="error" role="alert"></p>
+      <p id="users-status" class="muted-note"></p>
+      <ul id="users-list" class="users-list"></ul>
+    </div>
+  </dialog>
+  <noscript>工作台需要启用 JavaScript。</noscript>
+</body>
+</html>

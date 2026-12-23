@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {chmod, mkdtemp, readFile, rm} from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import {parseRelayConfig} from '../src/goal-instance-config.mjs';
+import {permitsBinding, readWriteBindings, updateWriteBinding} from '../src/goal-relay-allowlist.mjs';
+import {validateConfig} from '../src/goal-service.mjs';
+
+test('write approval requires an exact URL and device; revoke or inaccessible policy fails closed', async t => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'sweet-allowlist-'));
+  t.after(() => rm(dir, {recursive: true, force: true}));
+  const file = path.join(dir, 'relay-write-bindings.json');
+  const binding = {baseUrl: 'https://new-relay.example/isolated', deviceId: 'device-2', aiKey: 'fixture-not-policy'};
+  const permits = list => value => permitsBinding(list, value);
+  assert.equal(parseRelayConfig(binding, null, true, permits(await readWriteBindings(file))).mode, 'read');
+  await updateWriteBinding(file, 'approve', binding);
+  assert.doesNotMatch(await readFile(file, 'utf8'), /fixture-not-policy/);
+  const approvals = await readWriteBindings(file);
+  const candidate = parseRelayConfig(binding, null, true, permits(approvals));
+  assert.equal(candidate.mode, 'write');
+  assert.equal(parseRelayConfig({...binding, deviceId: 'device-3'}, null, true, permits(approvals)).mode, 'read');
+  assert.equal(parseRelayConfig({...binding, baseUrl: 'https://new-relay.example/'}, null, true, permits(approvals)).mode, 'read');
+  const run = {intervalMinutes: 5, objective: 'qa', nightscout: {url: 'https://ns.example'}, relay: candidate};
+  assert.doesNotThrow(() => validateConfig(run, false, permits(approvals)));
+  await updateWriteBinding(file, 'revoke', binding);
+  const revoked = await readWriteBindings(file);
+  assert.throws(() => validateConfig(run, false, permits(revoked)));
+  assert.doesNotThrow(() => validateConfig(run, false, permits(revoked), true));
+  await chmod(file, 0o644);
+  await assert.rejects(readWriteBindings(file));
+});

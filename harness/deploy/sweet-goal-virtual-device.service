@@ -1,0 +1,13 @@
+[Unit]
+Description=Sweet Agent software-only virtual device ledger
+After=aaps-relocated-simulation.service
+
+[Service]
+WorkingDirectory=%h/apps/sweet-goal-service/harness
+ExecStart=/usr/bin/python3 src/goal-virtual-device.py ../private/device.json ../private/virtual-device.sqlite
+UMask=0077
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target

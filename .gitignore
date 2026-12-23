@@ -1,0 +1,67 @@
+# Dependencies, build caches & bundled Node runtime
+node_modules/
+.ruff_cache/
+__pycache__/
+*.pyc
+runtime/
+
+# Archives, logs, locks, sockets & databases
+*.tar.gz
+*.tgz
+*.log
+*.lock
+*.sock
+*.sqlite
+*.sqlite-*
+*.db
+
+# Root scratch screenshots
+/*.png
+/*.jpg
+/*.jpeg
+
+# Secrets & environment files
+.env
+.env.*
+*.key
+*.pem
+*secret*
+
+# private/ is default-deny: ONLY track runtime code, skills, profiles & scripts
+private/*
+!private/native-runtime/
+private/native-runtime/node_modules
+private/native-runtime/node_modules/
+private/native-runtime/dist/
+private/native-runtime/skill-source/
+!private/native-dsh-20261202-w1dcifcd/
+private/native-dsh-20261202-w1dcifcd/*
+!private/native-dsh-20261202-w1dcifcd/harness/
+private/native-dsh-20261202-w1dcifcd/harness/node_modules
+private/native-dsh-20261202-w1dcifcd/harness/node_modules/
+private/native-dsh-20261202-w1dcifcd/harness/dist/
+private/native-dsh-20261202-w1dcifcd/harness/skill-source/
+
+# harness build/vendor artifacts
+harness/dist/
+harness/skill-source/
+
+# ops/ runtime state, backups, certs, binaries & device bindings
+ops/backups/
+ops/backup-*/
+ops/home/
+ops/logs/
+ops/diab
+ops/ca-certificates.crt
+ops/diab.toml
+ops/diab.default.toml
+ops/desired.json
+ops/native-externals.json
+ops/native-session
+ops/test-device-bindings.json
+ops/CONNECTION-VERIFICATION.json
+ops/LAST-OBSERVATION.json
+ops/PUBLIC-VERIFICATION.json
+
+# Private patient evaluation dataset (never commit to public repo)
+ops/eval-dataset.json

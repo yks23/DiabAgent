@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Sweet Agent · 决策工作台</title>
+  <link rel="icon" href="./favicon.ico?v=2" sizes="64x64">
+  <link rel="icon" href="./favicon.svg?v=2" type="image/svg+xml" sizes="any">
+  <link rel="stylesheet" href="./console.css?v=4">
+  <script type="module" src="./console.js?v=5"></script>
+</head>
+<body>
+  <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="pulse" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="refresh" viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5M6 6a8 8 0 0 1 13 3l1 3M4 12l1 3a8 8 0 0 0 13 3"/></symbol>
+    <symbol id="edit" viewBox="0 0 24 24"><path d="m14 6 4 4M4 20l4-.8L20 7l-4-4L4 15z"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="m8 5 12 7-12 7z"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path d="M9 5v14m6-14v14"/></symbol>
+    <symbol id="logout" viewBox="0 0 24 24"><path d="M10 17l5-5-5-5m5 5H3m9-8h7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-7"/></symbol>
+    <symbol id="trash" viewBox="0 0 24 24"><path d="M3 6h18m-2 0v14H5V6m4 0V3h6v3m-5 4v6m4-6v6"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="eye" viewBox="0 0 24 24"><path d="M2.1 12.3a1 1 0 0 1 0-.6 10.8 10.8 0 0 1 19.8 0 1 1 0 0 1 0 .6 10.8 10.8 0 0 1-19.8 0"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="eye-off" viewBox="0 0 24 24"><path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.8 5.2A10.8 10.8 0 0 1 22 12a13 13 0 0 1-2.2 3.2M6.3 6.3A13 13 0 0 0 2 12a10.8 10.8 0 0 0 13.9 6.2"/></symbol>
+  </svg>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark"><svg><use href="#pulse"/></svg></span><div><strong>Sweet Agent</strong><small>决策工作台</small></div></div>
+    <div class="top-actions"><span id="live-status" class="live-status" data-state="waiting" aria-live="polite" hidden>连接中</span><span class="environment"><i></i> 仿真环境</span><button id="logout" class="icon" hidden title="退出登录" aria-label="退出登录"><svg><use href="#logout"/></svg></button></div>
+  </header>
+  <main id="login" class="login">
+    <form id="login-form">
+      <h1>登录工作台</h1>
+      <label>访问密钥<input name="key" type="password" required autocomplete="current-password"></label>
+      <button class="primary" type="submit">登录</button>
+      <p id="login-error" role="alert"></p>
+    </form>
+  </main>
+  <main id="workspace" class="workspace" hidden>
+    <aside class="sidebar">
+      <div class="side-head"><div><h2>Agent 进程</h2><small id="agent-count"></small></div><button id="refresh" class="icon" title="刷新进程状态" aria-label="刷新进程状态"><svg><use href="#refresh"/></svg></button></div>
+      <button class="primary new" id="new-agent"><svg><use href="#plus"/></svg>新建 Agent</button>
+      <div id="agents" class="agents"></div>
+    </aside>
+    <section class="main">
+      <div id="empty" class="empty" hidden><h1>选择一个 Agent</h1><p>暂无选中的决策进程。</p></div>
+      <div id="detail" hidden>
+        <div class="detail-head">
+          <div class="detail-title"><p id="process-label">决策进程</p><div class="title-row"><h1 id="title"></h1><button id="rename" class="icon" title="重命名" aria-label="重命名"><svg><use href="#edit"/></svg></button></div></div>
+          <button id="control" class="button"></button>
+        </div>
+        <div id="notice" role="status" hidden></div>
+        <div id="summary" class="summary">
+          <div><span>运行状态</span><strong id="status"></strong></div>
+          <div><span>决策间隔</span><strong id="interval"></strong></div>
+          <div><span>下次例行检查</span><strong id="next"></strong></div>
+          <div><span>额外复查</span><strong id="extra"></strong></div>
+        </div>
+        <nav class="tabs" aria-label="Agent 工作区">
+          <button id="tab-runs" type="button">运行记录</button>
+          <button id="tab-config" type="button">进程配置</button>
+        </nav>
+        <section id="runs-view" class="view"></section>
+        <form id="config-view" class="view" hidden novalidate autocomplete="off">
+          <p id="live-config-note" class="config-note" hidden>运行中可以修改并测试模型和中转站草稿。暂停 Agent 后才能保存。</p>
+          <fieldset id="configuration">
+            <section class="form-section">
+              <div class="section-title"><span>01</span><h2>持续目标</h2></div>
+              <div class="fields">
+                <label id="create-name">Agent 名称<input name="name" maxlength="64" placeholder="例如：夜间稳定性观察"></label>
+                <label>决策间隔（分钟）<input name="intervalMinutes" type="number" min="5" max="240" step="1"></label>
+                <label class="full">目标<textarea name="objective" maxlength="2000" rows="4" placeholder="写下这个决策进程需要长期关注的目标"></textarea></label>
+              </div>
+            </section>
+            <section class="form-section" data-live-edit>
+              <div class="section-title"><span>02</span><h2>模型</h2></div>
+              <div class="fields">
+                <p id="model-saved" class="setting-state full"></p>
+                <label class="full">OpenAI 兼容服务地址<input name="modelUrl" type="url" placeholder="https://provider.example/v1"></label>
+                <label>模型名称<select name="modelName" required><option value="" disabled selected>请先获取可用模型</option></select></label>
+                <div><label for="model-key">模型 API Key</label><div class="key-input"><input id="model-key" name="modelKey" type="password" autocomplete="new-password"><button type="button" id="show-model-key" class="icon" aria-label="显示模型 API Key" title="显示模型 API Key"><svg><use href="#eye"/></svg></button></div></div>
+                <label>上下文预算（tokens）<input name="contextWindow" type="number" step="1"></label>
+                <label>最大输出（tokens）<input name="maxTokens" type="number" step="1"></label>
+                <div class="setting-actions full"><button id="list-models" class="button" type="button">获取可用模型</button><button id="save-model" class="primary" type="button">保存并测试模型</button><button id="clear-model" class="button" type="button" hidden>清除模型配置</button></div>
+                <p id="model-result" class="setting-result full" role="status" hidden></p>
+              </div>
+            </section>
+            <section class="form-section">
+              <div class="section-title"><span>03</span><h2>Nightscout</h2></div>
+              <div class="fields">
+                <label class="full">Nightscout 地址<input name="nsUrl" type="url" placeholder="https://nightscout.example"></label>
+                <label>认证方式<select name="nsAuth"><option value="api_secret">API Secret</option><option value="access_token">访问令牌</option></select></label>
+                <label>Nightscout 凭据<input name="nsKey" type="password" autocomplete="new-password"></label>
+                <label id="clear-ns" class="check full"><input name="clearNsKey" type="checkbox"> 清除已保存的 Nightscout 凭据</label>
+              </div>
+            </section>
+            <section class="form-section" data-live-edit>
+              <div class="section-title"><span>04</span><h2>后台目标中转站</h2></div>
+              <div class="fields">
+                <p id="relay-saved" class="setting-state full"></p>
+                <label class="full">中转站地址<input name="relayUrl" type="url" placeholder="https://relay.example/simulation"><small>填 HTTPS 根地址，不含 /docs 或 API 路径。</small></label>
+                <label>设备 ID<input name="deviceId"></label>
+                <div><label for="relay-key">AAPS AI Key</label><div class="key-input"><input id="relay-key" name="relayKey" type="password" autocomplete="new-password"><button type="button" id="show-relay-key" class="icon" aria-label="显示 AAPS AI Key" title="显示 AAPS AI Key"><svg><use href="#eye"/></svg></button></div></div>
+                <p id="relay-warning" class="hint full">写入按「中转站 URL + 设备 ID」成对授权。不在白名单的目标只能读取。</p>
+                <div class="setting-actions full"><button id="save-relay" class="primary" type="button">保存并测试中转站</button><button id="clear-relay" class="button" type="button" hidden>清除中转站配置</button><button id="show-write-bindings" class="button" type="button" aria-expanded="false" aria-controls="write-bindings-panel">写入白名单</button></div>
+                <div id="write-bindings-panel" class="bindings-panel full" hidden>
+                  <div class="settings-header"><strong>已登记的写入目标</strong><button id="refresh-write-bindings" class="icon" type="button" title="刷新白名单" aria-label="刷新白名单"><svg><use href="#refresh"/></svg></button></div>
+                  <ul id="write-bindings-list" class="bindings-list"></ul>
+                  <p id="write-binding-match" class="hint"></p>
+                  <div class="setting-actions"><button id="copy-write-approval" class="button" type="button" disabled>复制登记命令</button></div>
+                  <p class="hint">状态接口连通不能证明不会下发。确认新服务只接收回执、不下发真实硬件后，再用服务器管理员权限执行登记命令。</p>
+                  <p id="write-binding-result" class="hint" role="status"></p>
+                </div>
+                <p id="relay-result" class="setting-result full" role="status" hidden></p>
+              </div>
+            </section>
+            <section class="form-section">
+              <div class="section-title"><span>05</span><h2>患者资料</h2></div>
+              <div class="fields">
+                <label>年龄（岁）<input name="age" type="number" min="0" step="1"></label>
+                <label>性别<select name="sex"><option value="">未填写</option><option value="female">女</option><option value="male">男</option><option value="other">其他</option><option value="undisclosed">不披露</option></select></label>
+                <label>身高（cm）<input name="height" type="number" min="0" step="any"></label>
+                <label>体重（kg）<input name="weight" type="number" min="0" step="any"></label>
+                <p class="hint full">选填。作为本轮分析背景，不自动换算为剂量或仿真内核参数。</p>
+              </div>
+            </section>
+            <section class="form-section">
+              <div class="section-title"><span>06</span><h2>血糖单位与 Profile</h2></div>
+              <div class="fields">
+                <label>展示血糖单位<select name="unit"><option>mg/dL</option><option>mmol/L</option></select></label>
+                <label>目标下限（选填）<input name="min" type="number" step="any"></label>
+                <label>目标上限（选填）<input name="max" type="number" step="any"></label>
+                <label>Profile 来源<select name="profileMode"><option value="ns">读取 Nightscout</option><option value="manual">手动配置</option></select></label>
+                <div id="profile-fields" class="fields full" hidden>
+                  <label>Profile 名称<input name="profileName" placeholder="本地配置"></label>
+                  <label>时区<input name="timezone" placeholder="Asia/Shanghai"></label>
+                  <label>Profile 血糖单位<select name="profileUnit"><option>mg/dL</option><option>mmol/L</option></select></label>
+                  <label>胰岛素作用时间 DIA（小时）<input name="dia" type="number" step="any"></label>
+                  <div class="full schedule-scroll">
+                    <table class="profile-table"><thead><tr><th>开始</th><th>基础率 U/h</th><th>ISF</th><th>碳水比 g/U</th><th>目标下限</th><th>目标上限</th><th></th></tr></thead><tbody id="profile-schedule"></tbody></table>
+                  </div>
+                  <button type="button" id="add-row" class="button"><svg><use href="#plus"/></svg>添加时间段</button>
+                  <p class="hint full">只影响当前 Agent 的分析快照，不更改 Nightscout 或泵设置。</p>
+                </div>
+              </div>
+            </section>
+            <div class="form-footer"><button id="cancel-config" class="button" type="button">取消</button><button id="save-config" class="primary" type="submit">保存配置</button></div>
+          </fieldset>
+        </form>
+      </div>
+    </section>
+  </main>
+  <dialog id="rename-dialog"><form id="rename-form">
+    <h2>重命名 Agent</h2><label>名称<input name="name" required maxlength="64"></label>
+    <div class="dialog-actions"><button type="button" class="button" id="cancel-name">取消</button><button type="submit" class="primary">保存名称</button></div>
+    <p id="rename-error" role="alert"></p>
+  </form></dialog>
+</body>
+</html>
